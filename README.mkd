@@ -80,25 +80,22 @@ json.likes[2] = "meat";
 json.name = "Tom";
 ```
 
-From a URL:
+From a URL (showing the first few lines):
 
 ```
-▶ gron http://headers.jsontest.com/
+▶ gron https://raw.githubusercontent.com/tomnomnom/gron/master/testdata/two.json
 json = {};
-json.Host = "headers.jsontest.com";
-json["User-Agent"] = "gron/0.1";
-json["X-Cloud-Trace-Context"] = "6917a823919477919dbc1523584ba25d/11970839830843610056";
+json.contact = {};
+json.contact.email = "mail@tomnomnom.com";
+json.contact.twitter = "@TomNomNom";
 ```
 
 Or from `stdin`:
 
 ```
-▶ curl -s http://headers.jsontest.com/ | gron
+▶ printf '%s\n' '{"hello":"world"}' | gron
 json = {};
-json.Accept = "*/*";
-json.Host = "headers.jsontest.com";
-json["User-Agent"] = "curl/7.43.0";
-json["X-Cloud-Trace-Context"] = "c70f7bf26661c67d0b9f2cde6f295319/13941186890243645147";
+json.hello = "world";
 ```
 
 Grep for something and easily see the path to it:
@@ -134,12 +131,9 @@ It's also possible to obtain the `gron` output as JSON stream via
 the `--json` switch:
 
 ```
-▶ curl -s http://headers.jsontest.com/ | gron --json
+▶ printf '%s\n' '{"hello":"world"}' | gron --json
 [[],{}]
-[["Accept"],"*/*"]
-[["Host"],"headers.jsontest.com"]
-[["User-Agent"],"curl/7.43.0"]
-[["X-Cloud-Trace-Context"],"c70f7bf26661c67d0b9f2cde6f295319/13941186890243645147"]
+[["hello"],"world"]
 ```
 
 ## ungronning
