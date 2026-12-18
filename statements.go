@@ -334,10 +334,9 @@ func (ss statements) Less(a, b int) bool {
 		break
 	}
 
-	// If diffIndex is still -1 then the only difference must be
-	// that ss[b] is longer than ss[a], so ss[a] should come first
+	// A matching prefix sorts first only when it is strictly shorter.
 	if diffIndex == -1 {
-		return true
+		return len(ss[a]) < len(ss[b])
 	}
 
 	// Get the tokens that differ

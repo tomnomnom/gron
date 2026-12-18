@@ -65,6 +65,13 @@ func TestStatementsSimple(t *testing.T) {
 
 }
 
+func TestEqualStatementsAreUnordered(t *testing.T) {
+	ss := statementsFromStringSlice([]string{"json.a = true;", "json.a = true;"})
+	if ss.Less(0, 0) || ss.Less(0, 1) || ss.Less(1, 0) {
+		t.Fatal("equal statements must not sort before each other")
+	}
+}
+
 func TestStatementsSorting(t *testing.T) {
 	want := statementsFromStringSlice([]string{
 		`json.a = true;`,
