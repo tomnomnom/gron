@@ -3,9 +3,11 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"io/ioutil"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -331,6 +333,34 @@ func BenchmarkBigJSON(b *testing.B) {
 		_, err := gron(in, out, optMonochrome|optNoSort)
 		if err != nil {
 			b.Fatalf("failed to gron: %s", err)
+		}
+	}
+}
+
+func TestNoSortInputOrder(t *testing.T) {
+	const input = `{"z":[{"y":1.00,"a b":true}],"a":null}`
+	for _, tc := range []struct {
+		run          func(io.Reader, io.Writer, int) (int, error)
+		root, header string
+	}{
+		{gron, "json", ""},
+		{gronStream, "json[0]", "json = [];\n"},
+	} {
+		want := tc.header + strings.ReplaceAll(`ROOT = {};
+ROOT.z = [];
+ROOT.z[0] = {};
+ROOT.z[0].y = 1.00;
+ROOT.z[0]["a b"] = true;
+ROOT.a = null;
+`, "ROOT", tc.root)
+		for i := 0; i < 50; i++ {
+			var out bytes.Buffer
+			if _, err := tc.run(strings.NewReader(input), &out, optMonochrome|optNoSort); err != nil {
+				t.Fatal(err)
+			}
+			if out.String() != want {
+				t.Fatalf("got %q, want %q", out.String(), want)
+			}
 		}
 	}
 }

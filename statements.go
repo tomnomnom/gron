@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -425,4 +426,63 @@ func (ss *statements) fill(prefix statement, v interface{}) {
 		}
 	}
 
+}
+
+// Read tokens directly for --no-sort because decoding into a map loses key order.
+func inputStatements(r io.Reader, prefix statement, opts int) (statements, error) {
+	if opts&optNoSort == 0 {
+		return statementsFromJSON(r, prefix)
+	}
+	// Validate the full value, including the decoder's nesting limit,
+	// before building paths recursively.
+	var raw json.RawMessage
+	if err := json.NewDecoder(r).Decode(&raw); err != nil {
+		return nil, err
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var ss statements
+	if err := ss.readValue(d, prefix); err != nil {
+		return nil, err
+	}
+	return ss, nil
+}
+
+func (ss *statements) readValue(d *json.Decoder, prefix statement) error {
+	v, err := d.Token()
+	if err != nil {
+		return err
+	}
+	switch v {
+	case json.Delim('{'):
+		ss.addWithValue(prefix, token{"{}", typEmptyObject})
+		for d.More() {
+			key, err := d.Token()
+			if err != nil {
+				return err
+			}
+			k := key.(string)
+			var path statement
+			if validIdentifier(k) {
+				path = prefix.withBare(k)
+			} else {
+				path = prefix.withQuotedKey(k)
+			}
+			if err := ss.readValue(d, path); err != nil {
+				return err
+			}
+		}
+	case json.Delim('['):
+		ss.addWithValue(prefix, token{"[]", typEmptyArray})
+		for i := 0; d.More(); i++ {
+			if err := ss.readValue(d, prefix.withNumericKey(i)); err != nil {
+				return err
+			}
+		}
+	default:
+		ss.addWithValue(prefix, valueTokenFromInterface(v))
+		return nil
+	}
+	_, err = d.Token() // closing delimiter
+	return err
 }
