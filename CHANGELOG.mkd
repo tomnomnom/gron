@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Preserves input key order with `--no-sort`, including in streams (#102)
+
 ## 0.6.0
 - Adds `--json`/JSON stream output support (thanks @csabahenk!)
 - Removes trailing newline character for monochrome output (issue #43)

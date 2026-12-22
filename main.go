@@ -70,7 +70,7 @@ func init() {
 		h += "  -x, --proxy      Set proxy configuration\n"
 		h += "      --noproxy    Comma-separated list of hosts for which not to use a proxy, if one is specified.\n"
 		h += "  -j, --json       Represent gron data as JSON stream\n"
-		h += "      --no-sort    Don't sort output (faster)\n"
+		h += "      --no-sort    Preserve input key order when gronning\n"
 		h += "      --version    Print version information\n\n"
 
 		h += "Exit Codes:\n"
@@ -213,7 +213,7 @@ func gron(r io.Reader, w io.Writer, opts int) (int, error) {
 		conv = statementToColorString
 	}
 
-	ss, err := statementsFromJSON(r, statement{{"json", typBare}})
+	ss, err := inputStatements(r, statement{{"json", typBare}}, opts)
 	if err != nil {
 		goto out
 	}
@@ -296,7 +296,7 @@ func gronStream(r io.Reader, w io.Writer, opts int) (int, error) {
 		line := bytes.NewBuffer(sc.Bytes())
 
 		var ss statements
-		ss, err = statementsFromJSON(line, makePrefix(i))
+		ss, err = inputStatements(line, makePrefix(i), opts)
 		i++
 		if err != nil {
 			goto out

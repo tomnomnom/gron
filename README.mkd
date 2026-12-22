@@ -223,7 +223,7 @@ Options:
   -s, --stream     Treat each line of input as a separate JSON object
   -k, --insecure   Disable certificate validation
   -j, --json       Represent gron data as JSON stream
-      --no-sort    Don't sort output (faster)
+      --no-sort    Preserve input key order when gronning
       --version    Print version information
 
 Exit Codes:
