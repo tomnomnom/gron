@@ -334,3 +334,40 @@ func BenchmarkBigJSON(b *testing.B) {
 		}
 	}
 }
+
+func TestUngronStream(t *testing.T) {
+	for _, format := range []struct {
+		name string
+		opts int
+	}{
+		{"assignments", optMonochrome},
+		{"JSON", optMonochrome | optJSON},
+	} {
+		t.Run(format.name, func(t *testing.T) {
+			for _, input := range []string{
+				"{\"one\":1}\n{\"two\":2}\n{\"three\":3}\n",
+				"42\n\"a<b\"\ntrue\nnull\n[1,2]\n",
+				"",
+			} {
+				var statements, out bytes.Buffer
+				if _, err := gronStream(bytes.NewBufferString(input), &statements, format.opts); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := ungron(&statements, &out, format.opts|optStream); err != nil {
+					t.Fatal(err)
+				}
+				if got := out.String(); got != input {
+					t.Errorf("stream round trip: got %q, want %q", got, input)
+				}
+			}
+		})
+	}
+}
+
+func TestUngronStreamRequiresArray(t *testing.T) {
+	var out bytes.Buffer
+	code, err := ungron(bytes.NewBufferString("json = {};\n"), &out, optMonochrome|optStream)
+	if code != exitParseStatements || err == nil || out.Len() != 0 {
+		t.Fatalf("got exit %d, error %v and output %q for non-array input", code, err, out.String())
+	}
+}
