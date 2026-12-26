@@ -161,7 +161,17 @@ gron can also turn its output back into JSON:
 }
 ```
 
-This means you use can use gron with `grep` and other tools to modify JSON:
+Use `-u -s` to turn the output of `gron -s` back into one JSON value per line:
+
+```
+printf '%s\n' '{"one":1}' '{"two":2}' | gron -s | gron -u -s
+{"one":1}
+{"two":2}
+```
+
+In this mode, gron reads all assignments before writing the JSON lines.
+
+You can also use gron with `grep` and other tools to modify JSON:
 ```
 ▶ gron testdata/two.json | grep likes | gron --ungron
 {
@@ -220,7 +230,7 @@ Options:
   -v, --values     Print just the values of provided assignments
   -c, --colorize   Colorize output (default on tty)
   -m, --monochrome Monochrome (don't colorize output)
-  -s, --stream     Treat each line of input as a separate JSON object
+  -s, --stream     Read one JSON value per line (write one per line with -u)
   -k, --insecure   Disable certificate validation
   -j, --json       Represent gron data as JSON stream
       --no-sort    Don't sort output (faster)

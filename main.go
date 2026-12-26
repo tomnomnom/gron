@@ -33,6 +33,7 @@ const (
 	optMonochrome = 1 << iota
 	optNoSort
 	optJSON
+	optStream
 )
 
 // Output colors
@@ -65,7 +66,7 @@ func init() {
 		h += "  -v, --values     Print just the values of provided assignments\n"
 		h += "  -c, --colorize   Colorize output (default on tty)\n"
 		h += "  -m, --monochrome Monochrome (don't colorize output)\n"
-		h += "  -s, --stream     Treat each line of input as a separate JSON object\n"
+		h += "  -s, --stream     Read one JSON value per line (write one per line with -u)\n"
 		h += "  -k, --insecure   Disable certificate validation\n"
 		h += "  -x, --proxy      Set proxy configuration\n"
 		h += "      --noproxy    Comma-separated list of hosts for which not to use a proxy, if one is specified.\n"
@@ -176,6 +177,9 @@ func main() {
 	}
 	if jsonFlag {
 		opts = opts | optJSON
+	}
+	if streamFlag {
+		opts = opts | optStream
 	}
 
 	// Pick the appropriate action: gron, ungron, gronValues, or gronStream
@@ -332,7 +336,7 @@ out:
 }
 
 // ungron is the reverse of gron. Given assignment statements as input,
-// it returns JSON. The only option is optMonochrome
+// it returns JSON, with one value per line in stream mode.
 func ungron(r io.Reader, w io.Writer, opts int) (int, error) {
 	scanner := bufio.NewScanner(r)
 	var maker statementmaker
@@ -375,14 +379,31 @@ func ungron(r io.Reader, w io.Writer, opts int) (int, error) {
 		}
 	}
 
-	// Marshal the output into JSON to display to the user
+	values := []interface{}{merged}
+	if opts&optStream != 0 {
+		var ok bool
+		values, ok = merged.([]interface{})
+		if !ok {
+			return exitParseStatements, errors.New("stream input must describe a top-level array")
+		}
+	}
+	for _, value := range values {
+		if err := printJSON(w, value, opts); err != nil {
+			return exitJSONEncode, err
+		}
+	}
+	return exitOK, nil
+}
+
+func printJSON(w io.Writer, value interface{}, opts int) error {
 	out := &bytes.Buffer{}
 	enc := json.NewEncoder(out)
-	enc.SetIndent("", "  ")
+	if opts&optStream == 0 {
+		enc.SetIndent("", "  ")
+	}
 	enc.SetEscapeHTML(false)
-	err = enc.Encode(merged)
-	if err != nil {
-		return exitJSONEncode, errors.Wrap(err, "failed to convert statements to JSON")
+	if err := enc.Encode(value); err != nil {
+		return errors.Wrap(err, "failed to convert statements to JSON")
 	}
 	j := out.Bytes()
 
@@ -407,7 +428,7 @@ func ungron(r io.Reader, w io.Writer, opts int) (int, error) {
 
 	fmt.Fprintf(w, "%s\n", j)
 
-	return exitOK, nil
+	return nil
 }
 
 // gronValues prints just the scalar values from some input gron statements
